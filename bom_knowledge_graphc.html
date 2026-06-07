@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book of Mormon — Knowledge Graph</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f2ece0;
+  --bg2: #e8dfc8;
+  --bg3: #ddd4ba;
+  --panel: #faf6ee;
+  --panel2: #f0e8d4;
+  --border: #c0b090;
+  --border2: #a09070;
+  --copper: #8b5c2a;
+  --copper2: #b07840;
+  --copper3: #d4a060;
+  --lapis: #2a4a7a;
+  --lapis2: #4a70a8;
+  --lapis3: #6a90c8;
+  --teal: #1a6058;
+  --teal2: #2a8070;
+  --teal3: #50a890;
+  --crimson: #782020;
+  --crimson2: #a03030;
+  --crimson3: #c85050;
+  --gold: #c89030;
+  --text: #28201a;
+  --text2: #584838;
+  --text3: #887860;
+  --shadow: rgba(40,32,26,0.15);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Cormorant Garamond',Georgia,serif; font-size:15px; overflow:hidden; height:100vh; }
+
+/* HEADER */
+.header {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:var(--bg2); border-bottom:2px solid var(--border);
+  padding:10px 20px; display:flex; align-items:center; gap:16px;
+  box-shadow:0 2px 8px var(--shadow);
+}
+.header h1 { font-family:'Cinzel',serif; font-size:13px; color:var(--copper); letter-spacing:2px; text-transform:uppercase; }
+.header-sub { font-size:11px; color:var(--text3); font-style:italic; }
+
+.lang-toggle { display:flex; border:1px solid var(--border2); border-radius:3px; overflow:hidden; margin-left:auto; }
+.lang-btn { padding:5px 14px; cursor:pointer; font-family:'Cinzel',serif; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; transition:all 0.2s; color:var(--text3); background:var(--panel); }
+.lang-btn.active { background:var(--copper); color:#fff; }
+.lang-btn:first-child { border-right:1px solid var(--border2); }
+
+/* LEGEND */
+.legend {
+  position:fixed; top:56px; left:16px; z-index:50;
+  background:var(--panel); border:1px solid var(--border); border-radius:4px;
+  padding:12px 14px; box-shadow:0 2px 8px var(--shadow);
+}
+.legend-title { font-family:'Cinzel',serif; font-size:9px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.legend-item { display:flex; align-items:center; gap:8px; margin-bottom:5px; font-size:11px; color:var(--text2); }
+.legend-dot { width:11px; height:11px; border-radius:50%; flex-shrink:0; }
+.ld-book { background:var(--copper); }
+.ld-doctrine { background:var(--lapis); }
+.ld-character { background:var(--teal); }
+.ld-theme { background:var(--crimson); }
+.ld-core { background:var(--gold); }
+
+/* CONTROLS */
+.controls {
+  position:fixed; bottom:16px; left:16px; z-index:50;
+  display:flex; flex-direction:column; gap:6px;
+}
+.ctrl-btn {
+  width:36px; height:36px; background:var(--panel); border:1px solid var(--border2);
+  border-radius:3px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:16px; color:var(--text2); transition:all 0.18s; box-shadow:0 1px 4px var(--shadow);
+}
+.ctrl-btn:hover { background:var(--bg2); color:var(--copper); border-color:var(--copper3); }
+
+/* FILTERS */
+.filters {
+  position:fixed; top:56px; right:16px; z-index:50;
+  background:var(--panel); border:1px solid var(--border); border-radius:4px;
+  padding:12px 14px; box-shadow:0 2px 8px var(--shadow);
+}
+.filters-title { font-family:'Cinzel',serif; font-size:9px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.filter-btn {
+  display:block; width:100%; margin-bottom:4px; padding:5px 10px;
+  background:var(--bg2); border:1px solid var(--border); border-radius:3px;
+  cursor:pointer; font-family:'Cinzel',serif; font-size:10px; letter-spacing:1px;
+  color:var(--text2); transition:all 0.18s; text-align:left;
+}
+.filter-btn:hover { border-color:var(--border2); color:var(--text); }
+.filter-btn.active { color:#fff; border-color:transparent; }
+.filter-btn.f-all.active { background:var(--text2); }
+.filter-btn.f-book.active { background:var(--copper); }
+.filter-btn.f-doctrine.active { background:var(--lapis); }
+.filter-btn.f-character.active { background:var(--teal); }
+.filter-btn.f-theme.active { background:var(--crimson); }
+
+/* CANVAS */
+#canvas { position:fixed; top:0; left:0; width:100%; height:100%; cursor:grab; }
+#canvas:active { cursor:grabbing; }
+
+/* SIDE PANEL */
+.side-panel {
+  position:fixed; top:0; right:0; bottom:0; width:340px;
+  background:var(--panel); border-left:2px solid var(--border);
+  display:flex; flex-direction:column; z-index:80;
+  transform:translateX(100%); transition:transform 0.3s ease;
+  box-shadow:-4px 0 16px var(--shadow);
+}
+.side-panel.open { transform:translateX(0); }
+
+.sp-header {
+  padding:14px 16px 12px; border-bottom:1px solid var(--border);
+  background:var(--bg2); display:flex; align-items:center; gap:10px;
+}
+.sp-type-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+.sp-title { font-family:'Cinzel',serif; font-size:14px; color:var(--copper); flex:1; }
+.sp-close { cursor:pointer; font-size:18px; color:var(--text3); transition:color 0.18s; line-height:1; }
+.sp-close:hover { color:var(--text); }
+.sp-type-label { font-family:'Cinzel',serif; font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); margin-bottom:2px; }
+
+.sp-body { flex:1; overflow-y:auto; padding:16px; }
+.sp-section { margin-bottom:16px; }
+.sp-section-title { font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--text3); margin-bottom:7px; padding-bottom:5px; border-bottom:1px solid var(--border); }
+.sp-summary { font-size:14px; line-height:1.75; color:var(--text); }
+.sp-verse { background:var(--bg2); border-left:3px solid var(--copper); padding:10px 14px; margin:10px 0; font-style:italic; font-size:13px; color:var(--text); border-radius:0 3px 3px 0; }
+.sp-verse-ref { display:block; font-style:normal; font-family:'Cinzel',serif; font-size:9px; color:var(--copper2); letter-spacing:1px; margin-top:6px; }
+
+.conn-list { display:flex; flex-direction:column; gap:5px; }
+.conn-item {
+  padding:6px 10px; border-radius:3px; cursor:pointer;
+  font-size:12px; transition:all 0.15s; border:1px solid transparent;
+  display:flex; align-items:center; gap:8px;
+}
+.conn-item:hover { border-color:var(--border2); background:var(--bg2); }
+.conn-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.conn-label { color:var(--text2); }
+.conn-type { font-size:10px; color:var(--text3); margin-left:auto; font-family:'Cinzel',serif; }
+
+/* AI CHAT */
+.sp-chat { border-top:1px solid var(--border); display:flex; flex-direction:column; height:220px; }
+.chat-title { padding:8px 14px; font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; color:var(--text3); text-transform:uppercase; background:var(--bg2); border-bottom:1px solid var(--border); }
+.chat-messages { flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+.chat-msg { max-width:90%; padding:8px 11px; border-radius:3px; font-size:13px; line-height:1.55; }
+.chat-msg.user { align-self:flex-end; background:rgba(42,74,122,0.1); border:1px solid rgba(42,74,122,0.2); }
+.chat-msg.ai { align-self:flex-start; background:var(--panel2); border:1px solid var(--border); }
+.chat-msg.system { align-self:center; color:var(--text3); font-style:italic; font-size:12px; border:none; background:none; text-align:center; }
+.chat-msg.loading { align-self:flex-start; background:var(--panel2); border:1px solid var(--border); color:var(--text3); font-style:italic; }
+.chat-input-row { display:flex; gap:6px; padding:8px 10px; border-top:1px solid var(--border); }
+.chat-input { flex:1; background:var(--panel); border:1px solid var(--border2); color:var(--text); padding:6px 10px; font-family:'Cormorant Garamond',serif; font-size:14px; border-radius:3px; outline:none; }
+.chat-input:focus { border-color:var(--copper); }
+.chat-input::placeholder { color:var(--text3); }
+.chat-send { padding:6px 12px; background:rgba(139,92,42,0.1); border:1px solid var(--copper); color:var(--copper); cursor:pointer; font-family:'Cinzel',serif; font-size:9px; letter-spacing:1px; border-radius:3px; transition:all 0.18s; }
+.chat-send:hover { background:rgba(139,92,42,0.2); }
+.chat-send:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* TOOLTIP */
+.tooltip {
+  position:fixed; pointer-events:none; z-index:200;
+  background:var(--panel); border:1px solid var(--border2); border-radius:3px;
+  padding:6px 10px; font-family:'Cinzel',serif; font-size:11px; color:var(--text);
+  box-shadow:0 2px 8px var(--shadow); display:none; max-width:180px;
+}
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--copper2); }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="header">
+  <div>
+    <h1 id="h-title">Book of Mormon — Knowledge Graph</h1>
+    <div class="header-sub" id="h-sub">Click any node to explore · Drag to pan · Scroll to zoom</div>
+  </div>
+  <div class="lang-toggle">
+    <div class="lang-btn active" id="btn-en" onclick="setLang('en')">English</div>
+    <div class="lang-btn" id="btn-es" onclick="setLang('es')">Español</div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="legend-title" id="lg-title">Node Types</div>
+  <div class="legend-item"><div class="legend-dot ld-core"></div><span id="lg-core">Central Doctrine</span></div>
+  <div class="legend-item"><div class="legend-dot ld-book"></div><span id="lg-book">Book</span></div>
+  <div class="legend-item"><div class="legend-dot ld-doctrine"></div><span id="lg-doctrine">Doctrine</span></div>
+  <div class="legend-item"><div class="legend-dot ld-character"></div><span id="lg-character">Character</span></div>
+  <div class="legend-item"><div class="legend-dot ld-theme"></div><span id="lg-theme">Theme</span></div>
+</div>
+
+<div class="filters">
+  <div class="filters-title" id="fl-title">Filter</div>
+  <button class="filter-btn f-all active" onclick="setFilter('all')" id="fl-all">All</button>
+  <button class="filter-btn f-book" onclick="setFilter('book')" id="fl-book">Books</button>
+  <button class="filter-btn f-doctrine" onclick="setFilter('doctrine')" id="fl-doctrine">Doctrines</button>
+  <button class="filter-btn f-character" onclick="setFilter('character')" id="fl-character">Characters</button>
+  <button class="filter-btn f-theme" onclick="setFilter('theme')" id="fl-theme">Themes</button>
+</div>
+
+<div class="controls">
+  <div class="ctrl-btn" onclick="zoomIn()" title="Zoom in">+</div>
+  <div class="ctrl-btn" onclick="zoomOut()" title="Zoom out">−</div>
+  <div class="ctrl-btn" onclick="resetView()" title="Reset view">⌂</div>
+</div>
+
+<div class="side-panel" id="side-panel">
+  <div class="sp-header">
+    <div class="sp-type-dot" id="sp-dot"></div>
+    <div>
+      <div class="sp-type-label" id="sp-type"></div>
+      <div class="sp-title" id="sp-title"></div>
+    </div>
+    <div class="sp-close" onclick="closePanel()">×</div>
+  </div>
+  <div class="sp-body" id="sp-body"></div>
+  <div class="sp-chat">
+    <div class="chat-title" id="chat-title">✧ ASK ABOUT THIS NODE</div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="chat-msg system" id="chat-welcome">Select a node and ask anything.</div>
+    </div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chat-input" type="text" placeholder="Ask..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="chat-send" id="chat-send" onclick="sendChat()"><span id="send-label">Send</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ── LANGUAGE ──
+let lang = 'en';
+function setLang(l) {
+  lang = l;
+  document.getElementById('btn-en').classList.toggle('active', l==='en');
+  document.getElementById('btn-es').classList.toggle('active', l==='es');
+  updateLangUI();
+  if (selectedNode) openPanel(selectedNode);
+}
+
+function t(en, es) { return lang === 'en' ? en : es; }
+
+function updateLangUI() {
+  document.getElementById('h-title').textContent = t('Book of Mormon — Knowledge Graph','Libro de Mormón — Grafo del Conocimiento');
+  document.getElementById('h-sub').textContent = t('Click any node to explore · Drag to pan · Scroll to zoom','Haz clic en un nodo para explorar · Arrastra para mover · Rueda para zoom');
+  document.getElementById('lg-title').textContent = t('Node Types','Tipos de Nodo');
+  document.getElementById('lg-core').textContent = t('Central Doctrine','Doctrina Central');
+  document.getElementById('lg-book').textContent = t('Book','Libro');
+  document.getElementById('lg-doctrine').textContent = t('Doctrine','Doctrina');
+  document.getElementById('lg-character').textContent = t('Character','Personaje');
+  document.getElementById('lg-theme').textContent = t('Theme','Tema');
+  document.getElementById('fl-title').textContent = t('Filter','Filtrar');
+  document.getElementById('fl-all').textContent = t('All','Todos');
+  document.getElementById('fl-book').textContent = t('Books','Libros');
+  document.getElementById('fl-doctrine').textContent = t('Doctrines','Doctrinas');
+  document.getElementById('fl-character').textContent = t('Characters','Personajes');
+  document.getElementById('fl-theme').textContent = t('Themes','Temas');
+  document.getElementById('chat-title').textContent = t('✧ ASK ABOUT THIS NODE','✧ PREGUNTA SOBRE ESTE NODO');
+  document.getElementById('send-label').textContent = t('Send','Enviar');
+  document.getElementById('chat-welcome').textContent = t('Select a node and ask anything.','Selecciona un nodo y pregunta lo que quieras.');
+  document.getElementById('chat-input').placeholder = t('Ask...','Pregunta...');
+}
+
+// ── COLOR MAP ──
+const colors = {
+  core: '#c89030',
+  book: '#8b5c2a',
+  doctrine: '#2a4a7a',
+  character: '#1a6058',
+  theme: '#782020'
+};
+
+const lightColors = {
+  core: '#f0d88a',
+  book: '#d4a060',
+  doctrine: '#6a90c8',
+  character: '#50a890',
+  theme: '#c85050'
+};
+
+// ── GRAPH DATA ──
+const nodes = [
+  // CORE
+  { id:'atonement', type:'core', en:{name:'The Atonement',summary:'The central doctrine — Christ\'s infinite suffering, death, and resurrection redeem all who repent. Called "infinite" by Jacob (2 Ne 9) because finite sacrifices cannot satisfy infinite justice. The mechanism by which both justice and mercy are fully honored.',verse:'"For it is expedient that an atonement should be made; for according to the great plan of the Eternal God there must be an atonement made, or else all mankind must unavoidably perish."',verseRef:'Alma 34:9'},es:{name:'La Expiación',summary:'La doctrina central — el sufrimiento infinito, la muerte y la resurrección de Cristo redimen a todos los que se arrepienten. Jacob la llama "infinita" (2 Nefi 9) porque los sacrificios finitos no pueden satisfacer la justicia infinita. El mecanismo por el cual se honran plenamente la justicia y la misericordia.',verse:'"Porque es conveniente que se haga una expiación; porque según el gran plan del Eterno Dios, debe hacerse una expiación, o de lo contrario toda la humanidad ha de perecer inevitablemente."',verseRef:'Alma 34:9'}, radius:28, connections:['fall','faith','justice','resurrection','charity','2nephi','mosiah','alma','3nephi','moroni','nephi_char','abinadi','alma_younger','mormon_char','moroni_char','sacrifice','covenant'] },
+
+  // DOCTRINES
+  { id:'fall', type:'doctrine', en:{name:'The Fall',summary:'The Fall was divinely intended — not a catastrophe but the necessary precondition for agency, opposition, and joy. "Adam fell that men might be; and men are, that they might have joy." Without it, no meaningful existence.',verse:'"Adam fell that men might be; and men are, that they might have joy."',verseRef:'2 Nephi 2:25'},es:{name:'La Caída',summary:'La Caída fue un designio divino — no una catástrofe sino la condición necesaria para el albedrío, la oposición y el gozo. Sin ella, no habría existencia significativa.',verse:'"Adán cayó para que los hombres existiesen; y existen los hombres para que tengan gozo."',verseRef:'2 Nefi 2:25'}, radius:20, connections:['atonement','agency','opposition','natural_man','2nephi','lehi_char','pride_cycle'] },
+  { id:'agency', type:'doctrine', en:{name:'Agency',summary:'God\'s highest gift and the non-negotiable foundation of all moral life. Opposition exists precisely so that agency is real. Those who harden their hearts get less revelation; those who soften receive more.',verse:'"Men are free to choose liberty and eternal life... or captivity and death."',verseRef:'2 Nephi 2:27'},es:{name:'El Albedrío',summary:'El mayor don de Dios y la base irrenunciable de toda vida moral. La oposición existe precisamente para que el albedrío sea real.',verse:'"Los hombres son libres para escoger la libertad y la vida eterna... o la cautividad y la muerte."',verseRef:'2 Nefi 2:27'}, radius:20, connections:['fall','opposition','natural_man','pride_cycle','2nephi','alma','lehi_char'] },
+  { id:'faith', type:'doctrine', en:{name:'Faith',summary:'Not intellectual assent but an experimental, living orientation. Plant the word like a seed; nourish it; observe whether it enlarges your soul. The witness comes after the trial, not before.',verse:'"Ye receive no witness until after the trial of your faith."',verseRef:'Ether 12:6'},es:{name:'La Fe',summary:'No es asentimiento intelectual sino una orientación experimental y viva. Planta la palabra como semilla; nutrela; observa si agranda tu alma. El testimonio llega después de la prueba, no antes.',verse:'"No recibiréis ningún testimonio hasta después de la prueba de vuestra fe."',verseRef:'Éter 12:6'}, radius:22, connections:['atonement','charity','moronis_promise','ether','alma','moroni_book','alma_younger','brother_jared','enos_char','weakness'] },
+  { id:'justice', type:'doctrine', en:{name:'Justice & Mercy',summary:'Mercy cannot rob justice — God cannot forgive the unrepentant and remain just. The Atonement resolves this: Christ absorbs the demands of justice so mercy can operate without violating law.',verse:'"Do ye suppose that mercy can rob justice? I say unto you, Nay; not one whit. If so, God would cease to be God."',verseRef:'Alma 42:25'},es:{name:'Justicia y Misericordia',summary:'La misericordia no puede robar a la justicia. La Expiación resuelve esto: Cristo absorbe las exigencias de la justicia para que la misericordia pueda operar sin violar la ley.',verse:'"¿Suponéis que la misericordia puede robar a la justicia? Os digo que no, ni un ápice. De ser así, Dios dejaría de ser Dios."',verseRef:'Alma 42:25'}, radius:20, connections:['atonement','resurrection','faith','alma','alma_younger','natural_man'] },
+  { id:'resurrection', type:'doctrine', en:{name:'Resurrection',summary:'Spirit and body permanently reunited — universal, unconditional, a gift to all regardless of righteousness. Jacob calls it deliverance from "the monster, death and hell." The body is a permanent component of fullness of existence.',verse:'"The spirit and the body shall be reunited again in its perfect form... and all this in order that men might be judged."',verseRef:'Alma 11:43'},es:{name:'La Resurrección',summary:'Espíritu y cuerpo reunidos permanentemente — universal, incondicional, un don para todos independientemente de su rectitud. Jacob la llama liberación del "monstruo, la muerte y el infierno."',verse:'"El espíritu y el cuerpo serán reunidos de nuevo en su forma perfecta... y todo esto para que los hombres sean juzgados."',verseRef:'Alma 11:43'}, radius:18, connections:['atonement','justice','fall','alma','2nephi'] },
+  { id:'natural_man', type:'doctrine', en:{name:'The Natural Man',summary:'"The natural man is an enemy to God." The fallen human disposition — following appetites and passions — is structurally opposed to the divine. Overcome through the Spirit and the Atonement, becoming as a child: submissive, meek, humble, patient, full of love.',verse:'"The natural man is an enemy to God... unless he yields to the enticings of the Holy Spirit."',verseRef:'Mosiah 3:19'},es:{name:'El Hombre Natural',summary:'"El hombre natural es enemigo de Dios." La disposición humana caída — siguiendo apetitos y pasiones — se opone estructuralmente a lo divino. Se supera mediante el Espíritu y la Expiación.',verse:'"El hombre natural es enemigo de Dios... a menos que se rinda a las incitaciones del Espíritu Santo."',verseRef:'Mosíah 3:19'}, radius:18, connections:['fall','agency','atonement','mosiah','king_benjamin','pride_cycle'] },
+  { id:'charity', type:'doctrine', en:{name:'Charity',summary:'"Charity is the pure love of Christ" — divine love flowing through God to humanity. A gift to pray for, not merely a virtue to cultivate. Without it, faith and hope are incomplete. The capstone virtue toward which all doctrine points.',verse:'"Charity is the pure love of Christ, and it endureth forever."',verseRef:'Moroni 7:47'},es:{name:'La Caridad',summary:'"La caridad es el amor puro de Cristo" — amor divino que fluye de Dios a la humanidad. Un don por el que hay que orar, no simplemente una virtud que cultivar. Sin ella, la fe y la esperanza son incompletas.',verse:'"La caridad es el amor puro de Cristo, y perdura para siempre."',verseRef:'Moroni 7:47'}, radius:20, connections:['atonement','faith','moronis_promise','moroni_book','mormon_char','moroni_char','covenant'] },
+  { id:'opposition', type:'doctrine', en:{name:'Opposition in All Things',summary:'"It must needs be that there is an opposition in all things." Without opposition, no righteousness or wickedness, no joy or misery, no meaning. The tension between chaos and order is the engine of meaningful existence.',verse:'"It must needs be, that there is an opposition in all things... righteousness could not be brought to pass, neither wickedness."',verseRef:'2 Nephi 2:11'},es:{name:'Oposición en Todo',summary:'"Es indispensable que haya una oposición en todas las cosas." Sin oposición, ni rectitud ni maldad, ni gozo ni miseria, ni significado. La tensión entre el caos y el orden es el motor de la existencia significativa.',verse:'"Es indispensable que haya una oposición en todas las cosas... no podría llevarse a efecto la rectitud ni tampoco la maldad."',verseRef:'2 Nefi 2:11'}, radius:18, connections:['fall','agency','2nephi','lehi_char','pride_cycle'] },
+  { id:'moronis_promise', type:'doctrine', en:{name:"Moroni's Promise",summary:'"Ask God with a sincere heart, with real intent, having faith in Christ, and he will manifest the truth by the Holy Ghost." Truth cannot be verified through detached observation — you must engage with sincere intent before the answer is available.',verse:'"If ye shall ask with a sincere heart, with real intent, having faith in Christ, he will manifest the truth of it unto you, by the power of the Holy Ghost."',verseRef:'Moroni 10:4'},es:{name:'La Promesa de Moroni',summary:'"Preguntad a Dios con corazón sincero, con intención real, teniendo fe en Cristo, y él manifestará la verdad por el Espíritu Santo." La verdad no puede verificarse desde la distancia — debes comprometerte con intención real antes de recibir la respuesta.',verse:'"Si pedís con un corazón sincero, con intención real, teniendo fe en Cristo, él os manifestará la verdad de ellas por el poder del Espíritu Santo."',verseRef:'Moroni 10:4'}, radius:20, connections:['faith','charity','moroni_book','moroni_char','testimony','covenant'] },
+  { id:'covenant', type:'doctrine', en:{name:'The Covenant',summary:'God\'s binding promise to Israel — to gather, restore, and redeem. The BOM reads itself as the fulfillment of these covenants. Every book, every migration, every war is framed within the covenant arc. Christ\'s appearance in 3 Nephi is the covenant made flesh.',verse:'"And he remembereth the covenant which he made with Abraham... and all the house of Israel."',verseRef:'1 Nephi 19:15'},es:{name:'El Convenio',summary:'La promesa vinculante de Dios con Israel — reunir, restaurar y redimir. El Libro de Mormón se lee a sí mismo como el cumplimiento de estos convenios. La aparición de Cristo en 3 Nefi es el convenio hecho carne.',verse:'"Y él recuerda el convenio que hizo con Abraham... y con toda la casa de Israel."',verseRef:'1 Nefi 19:15'}, radius:20, connections:['atonement','charity','moronis_promise','3nephi','1nephi','gathering','lehi_char','samuel','moroni_char'] },
+  { id:'weakness', type:'doctrine', en:{name:'Weakness Into Strength',summary:'"I will make weak things become strong." The hero\'s call comes precisely to those who feel most unworthy. Weakness is not the obstacle to divine engagement but the doorway through which grace enters. Moroni writes with personal embarrassment; Christ\'s response is to reframe weakness itself.',verse:'"My grace is sufficient for all men that humble themselves before me... then will I make weak things become strong unto them."',verseRef:'Ether 12:27'},es:{name:'Debilidad Hecha Fortaleza',summary:'"Haré que las cosas débiles lleguen a ser fuertes." El llamado heroico llega precisamente a los que se sienten más indignos. La debilidad no es el obstáculo sino la puerta por la que entra la gracia.',verse:'"Mi gracia es suficiente para todos los hombres que se humillan ante mí... entonces haré que las cosas débiles lleguen a ser fuertes para ellos."',verseRef:'Éter 12:27'}, radius:18, connections:['faith','ether','moroni_char','brother_jared','moroni_book','sacrifice'] },
+  { id:'sacrifice', type:'doctrine', en:{name:'Genuine Sacrifice',summary:'Real transformation requires real sacrifice — the actual offering of something genuinely valued. Abel\'s full offering contrasts with Cain\'s grudging gift. Christ\'s wounds in 3 Nephi 11 are presented as proof: the divine itself bears the marks of genuine sacrifice.',verse:'"He commanded them that they should not cease to pray, even until they had received the Holy Ghost."',verseRef:'3 Nephi 19:9'},es:{name:'El Sacrificio Genuino',summary:'La transformación real requiere sacrificio real — la ofrenda genuina de algo verdaderamente valioso. Las heridas de Cristo en 3 Nefi 11 son prueba: lo divino mismo lleva las marcas del sacrificio genuino.',verse:'"Les mandó que no cesaran de orar, hasta que hubieran recibido el Espíritu Santo."',verseRef:'3 Nefi 19:9'}, radius:18, connections:['atonement','weakness','3nephi','anti_nephi_lehies','covenant'] },
+
+  // BOOKS
+  { id:'1nephi', type:'book', en:{name:'1 Nephi',summary:'The founding narrative. Lehi\'s family flees Jerusalem (~600 BC). The Tree of Life vision. Nephi obtains the brass plates, builds the ship, and arrives in the promised land. Nephi\'s expanded prophetic vision (chs. 11–14) maps the entire future of the BOM and the covenant.',verse:'"I will go and do the things which the Lord hath commanded, for I know that the Lord giveth no commandments unto the children of men, save he shall prepare a way."',verseRef:'1 Nephi 3:7'},es:{name:'1 Nefi',summary:'La narrativa fundacional. La familia de Lehi huye de Jerusalén (~600 a.C.). La visión del árbol de la vida. Nefi obtiene las planchas de bronce, construye el barco y llega a la tierra prometida.',verse:'"Iré y haré las cosas que el Señor ha mandado, pues sé que el Señor no da mandamientos a los hijos de los hombres sin prepararles el camino."',verseRef:'1 Nefi 3:7'}, radius:17, connections:['covenant','lehi_char','nephi_char','tree_of_life','gathering','atonement'] },
+  { id:'2nephi', type:'book', en:{name:'2 Nephi',summary:'The most doctrinally dense book. Lehi\'s final discourse (ch. 2): the Fall, agency, opposition. Jacob on the infinite Atonement (ch. 9). Heavy use of Isaiah. The Doctrine of Christ (ch. 31). Nephi\'s final testimony.',verse:'"We talk of Christ, we rejoice in Christ, we preach of Christ, we prophesy of Christ, that our children may know to what source they may look."',verseRef:'2 Nephi 25:26'},es:{name:'2 Nefi',summary:'El libro doctrinalmente más denso. El discurso final de Lehi (cap. 2): la Caída, el albedrío, la oposición. Jacob sobre la Expiación infinita (cap. 9). Amplio uso de Isaías. La Doctrina de Cristo (cap. 31).',verse:'"Y hablamos de Cristo, nos regocijamos en Cristo, predicamos de Cristo, profetizamos de Cristo, para que nuestros hijos sepan a qué fuente pueden acudir."',verseRef:'2 Nefi 25:26'}, radius:20, connections:['fall','agency','opposition','atonement','resurrection','lehi_char','nephi_char','jacob_char','covenant','gathering'] },
+  { id:'mosiah', type:'book', en:{name:'Mosiah',summary:'King Benjamin\'s masterful farewell address (chs. 2–5): the natural man, servant leadership, covenant community. Abinadi\'s martyrdom and Alma\'s conversion (chs. 11–18). The underground church. Transition from kings to judges.',verse:'"When ye are in the service of your fellow beings ye are only in the service of your God."',verseRef:'Mosiah 2:17'},es:{name:'Mosíah',summary:'El magistral discurso de despedida del rey Benjamín (caps. 2–5): el hombre natural, el liderazgo de servicio, la comunidad del convenio. El martirio de Abinadi y la conversión de Alma (caps. 11–18).',verse:'"Cuando estáis al servicio de vuestros semejantes, estáis únicamente al servicio de vuestro Dios."',verseRef:'Mosíah 2:17'}, radius:19, connections:['natural_man','atonement','covenant','king_benjamin','abinadi','alma_elder','alma_younger','testimony'] },
+  { id:'alma', type:'book', en:{name:'Alma',summary:'The longest book. Alma the Younger\'s ministry: faith as seed (ch. 32), justice and mercy (ch. 42). Captain Moroni\'s wars. The stripling warriors. Anti-Nephi-Lehies bury their weapons.',verse:'"Now we will compare the word unto a seed... if ye do not cast it out by your unbelief, it will begin to swell within your breasts."',verseRef:'Alma 32:28'},es:{name:'Alma',summary:'El libro más largo. El ministerio de Alma el Joven: la fe como semilla (cap. 32), justicia y misericordia (cap. 42). Las guerras del capitán Moroni. Los jóvenes guerreros.',verse:'"Compararemos la palabra a una semilla... si no la echáis por vuestra incredulidad, empezará a hincharse en vuestros pechos."',verseRef:'Alma 32:28'}, radius:22, connections:['faith','justice','atonement','resurrection','agency','alma_younger','captain_moroni','helaman_char','anti_nephi_lehies','secret_combinations','pride_cycle','sacrifice'] },
+  { id:'helaman', type:'book', en:{name:'Helaman',summary:'The Gadianton robbers infiltrate Nephite government. Samuel the Lamanite prophesies specific signs of Christ\'s birth and death from the city wall. The book ends on the edge of civilizational collapse.',verse:'"Remember that it is upon the rock of our Redeemer, who is Christ, the Son of God, that ye must build your foundation."',verseRef:'Helaman 5:12'},es:{name:'Helamán',summary:'Los ladrones de Gadiantón se infiltran en el gobierno nefita. Samuel el Lamanita profetiza señales específicas del nacimiento y la muerte de Cristo desde la muralla. El libro termina al borde del colapso.',verse:'"Recordad que es sobre la roca de nuestro Redentor, que es Cristo, el Hijo de Dios, que debéis edificar vuestro fundamento."',verseRef:'Helamán 5:12'}, radius:17, connections:['secret_combinations','pride_cycle','samuel','helaman_char','testimony','covenant','gathering'] },
+  { id:'3nephi', type:'book', en:{name:'3 Nephi',summary:'The climax. The resurrected Christ appears to 2,500 Nephites at the temple in Bountiful (chs. 11–28). Each person feels his wounds. The Sermon on the Mount. The sacrament instituted. "Other sheep." The Doctrine of Christ established definitively.',verse:'"Behold, I am Jesus Christ, whom the prophets testified shall come into the world... I am the light and the life of the world."',verseRef:'3 Nephi 11:10'},es:{name:'3 Nefi',summary:'El clímax. El Cristo resucitado se aparece a 2,500 nefitas en el templo de la tierra de Abundancia (caps. 11–28). Cada persona palpa sus heridas. El Sermón del Monte. La institución de la Santa Cena.',verse:'"He aquí, soy Jesucristo, de quien los profetas testificaron que había de venir al mundo... soy la luz y la vida del mundo."',verseRef:'3 Nefi 11:10'}, radius:22, connections:['atonement','sacrifice','covenant','gathering','testimony','faith','charity','gathering','nephi_char'] },
+  { id:'ether', type:'book', en:{name:'Ether',summary:'The Jaredite account. The brother of Jared sees Christ\'s spirit body — the apex of faith in the BOM (ch. 3). Moroni\'s meditation on faith and weakness (ch. 12). Total civilizational destruction as warning.',verse:'"Because of the faith of the brother of Jared thus the Lord could not withhold anything from his sight."',verseRef:'Ether 12:21'},es:{name:'Éter',summary:'El relato jaredita. El hermano de Jared ve el cuerpo espiritual de Cristo — el apogeo de la fe en el Libro de Mormón (cap. 3). La meditación de Moroni sobre la fe y la debilidad (cap. 12).',verse:'"A causa de la fe del hermano de Jared, el Señor no pudo ocultarle nada a su vista."',verseRef:'Éter 12:21'}, radius:17, connections:['faith','weakness','atonement','brother_jared','moroni_char','secret_combinations','pride_cycle'] },
+  { id:'moroni_book', type:'book', en:{name:'Moroni',summary:'Written alone, hunted, at civilization\'s end. Church ordinances (chs. 2–6). Mormon\'s letters on charity and infant baptism (chs. 7–8). The closing farewell. Charity defined as the pure love of Christ. Moroni\'s Promise as the final epistemological challenge.',verse:'"Yea, come unto Christ, and be perfected in him, and deny yourselves of all ungodliness."',verseRef:'Moroni 10:32'},es:{name:'Moroni',summary:'Escrito solo, perseguido, al final de una civilización. Ordenanzas de la iglesia (caps. 2–6). Las cartas de Mormón sobre la caridad y el bautismo de infantes (caps. 7–8). La Promesa de Moroni.',verse:'"Sí, venid a Cristo y perfeccionaos en él, y absteneos de toda impiedad."',verseRef:'Moroni 10:32'}, radius:17, connections:['charity','moronis_promise','faith','weakness','atonement','moroni_char','mormon_char','covenant','testimony'] },
+
+  // CHARACTERS
+  { id:'lehi_char', type:'character', en:{name:'Lehi',summary:'The founding patriarch. Jerusalem prophet (~600 BC) commanded to flee before the Babylonian conquest. His farewell discourse (2 Ne 2) contains the philosophical core: the Fall as divinely intended, opposition as necessary, agency as central gift. Loves all his children, even the rebellious ones.',verse:'"I have beheld his glory, and I am encircled about eternally in the arms of his love."',verseRef:'2 Nephi 1:15'},es:{name:'Lehi',summary:'El patriarca fundador. Profeta de Jerusalén (~600 a.C.) mandado a huir antes de la conquista babilónica. Su discurso de despedida (2 Nefi 2) contiene el núcleo filosófico: la Caída como designio divino, la oposición como necesaria, el albedrío como don central.',verse:'"He contemplado su gloria, y estoy eternamente envuelto entre los brazos de su amor."',verseRef:'2 Nefi 1:15'}, radius:16, connections:['1nephi','2nephi','fall','opposition','agency','nephi_char','jacob_char','covenant'] },
+  { id:'nephi_char', type:'character', en:{name:'Nephi',summary:'The dominant voice of the first third of the BOM. Youngest-son archetype: scorned, vindicated. Kills Laban under divine instruction — the BOM\'s most morally difficult moment. His "psalm" (2 Ne 4) is the most emotionally raw passage. The primary prophetic visionary.',verse:'"I will go and do the things which the Lord hath commanded."',verseRef:'1 Nephi 3:7'},es:{name:'Nefi',summary:'La voz dominante del primer tercio del Libro de Mormón. Arquetipo del hijo menor: despreciado, vindicado. Mata a Labán bajo instrucción divina. Su "salmo" (2 Nefi 4) es el pasaje emocionalmente más crudo.',verse:'"Iré y haré las cosas que el Señor ha mandado."',verseRef:'1 Nefi 3:7'}, radius:16, connections:['1nephi','2nephi','3nephi','lehi_char','jacob_char','covenant','testimony','tree_of_life'] },
+  { id:'jacob_char', type:'character', en:{name:'Jacob',summary:'Nephi\'s younger brother, born in the wilderness. The BOM\'s most theologically rigorous writer. His sermon on chastity (Jacob 2) is direct and urgent. His exposition of the infinite Atonement (2 Ne 9) is among the most sustained theological arguments in the book.',verse:'"O the wisdom of God, his mercy and grace! For behold, if the flesh should rise no more our spirits must become subject to that angel who fell from before the presence of the Eternal God."',verseRef:'2 Nephi 9:8'},es:{name:'Jacob',summary:'Hermano menor de Nefi, nacido en el desierto. El escritor teológicamente más riguroso del libro. Su sermón sobre la castidad (Jacob 2) es directo y urgente. Su exposición de la Expiación infinita (2 Nefi 9) es uno de los argumentos teológicos más sostenidos del libro.',verse:'"¡Oh la sabiduría de Dios, su misericordia y gracia! Porque si la carne no resucitara, nuestros espíritus tendrían que sujetarse a ese ángel que cayó de la presencia del Dios Eterno."',verseRef:'2 Nefi 9:8'}, radius:15, connections:['2nephi','atonement','lehi_char','nephi_char','covenant'] },
+  { id:'enos_char', type:'character', en:{name:'Enos',summary:'Jacob\'s son. Famous for a single experience: a day-long wrestling prayer in which he receives forgiveness, then prays for the Lamanites, then for future generations. The exchange: "thy sins are forgiven." He asks: "How?" The Lord: "Because of thy faith in Christ."',verse:'"And my soul hungered; and I kneeled down before my Maker, and I cried unto him in mighty prayer."',verseRef:'Enos 1:4'},es:{name:'Enós',summary:'Hijo de Jacob. Famoso por una sola experiencia: una oración de lucha de un día en la que recibe el perdón, luego ora por los lamanitas, luego por generaciones futuras.',verse:'"Y mi alma sentía hambre; y me arrodillé ante mi Hacedor, y clamé a él en una poderosa oración."',verseRef:'Enós 1:4'}, radius:14, connections:['faith','testimony','covenant','jacob_char'] },
+  { id:'king_benjamin', type:'character', en:{name:'King Benjamin',summary:'The great Nephite king-prophet (~124 BC). His farewell address from a tower (Mosiah 2–5) is one of the most admired texts in the BOM: the king who serves, the natural man as enemy of God, the covenant community reconstituted. His people experience a collective "mighty change of heart."',verse:'"When ye are in the service of your fellow beings ye are only in the service of your God."',verseRef:'Mosiah 2:17'},es:{name:'Rey Benjamín',summary:'El gran rey-profeta nefita (~124 a.C.). Su discurso de despedida desde una torre (Mosíah 2–5): el rey que sirve, el hombre natural como enemigo de Dios, la comunidad del convenio reconstituida.',verse:'"Cuando estáis al servicio de vuestros semejantes, estáis únicamente al servicio de vuestro Dios."',verseRef:'Mosíah 2:17'}, radius:16, connections:['mosiah','natural_man','covenant','atonement','testimony','servant_leadership'] },
+  { id:'abinadi', type:'character', en:{name:'Abinadi',summary:'The prophet who appeared in disguise before wicked King Noah\'s court (~148 BC) and refused to recant under threat of death. His exposition of Isaiah 53 and Christ as both Father and Son (Mosiah 15) is doctrinally crucial. He converts one man — Alma — before being burned.',verse:'"I say unto you, I will not recall the words which I have spoken unto you concerning this people."',verseRef:'Mosiah 17:9'},es:{name:'Abinadi',summary:'El profeta que se presentó disfrazado ante la corte del malvado rey Noé (~148 a.C.) y se negó a retractarse bajo pena de muerte. Su exposición de Isaías 53 es doctrinalmente crucial. Convierte a un solo hombre — Alma — antes de ser quemado.',verse:'"Os digo que no retractaré las palabras que os he dicho acerca de este pueblo."',verseRef:'Mosíah 17:9'}, radius:15, connections:['mosiah','atonement','testimony','sacrifice','alma_elder'] },
+  { id:'alma_elder', type:'character', en:{name:'Alma the Elder',summary:'Originally a priest of wicked King Noah, converted by Abinadi\'s testimony. Secretly baptizes believers at the Waters of Mormon, founds the underground church. His covenant at the Waters of Mormon is the paradigmatic baptismal covenant.',verse:'"And he said unto them: Behold, here are the waters of Mormon... and now, as ye are desirous to come into the fold of God."',verseRef:'Mosiah 18:8'},es:{name:'Alma el Mayor',summary:'Originalmente sacerdote del malvado rey Noé, convertido por el testimonio de Abinadi. Bautiza secretamente a creyentes en las Aguas de Mormón y funda la iglesia clandestina.',verse:'"Y les dijo: He aquí, aquí están las Aguas de Mormón... y ahora, como deseáis entrar en el redil de Dios."',verseRef:'Mosíah 18:8'}, radius:14, connections:['mosiah','abinadi','covenant','testimony','alma_younger'] },
+  { id:'alma_younger', type:'character', en:{name:'Alma the Younger',summary:'Begins as a rebel fighting against the church. An angel appears; three days unconscious. "Being racked with eternal torment" before experiencing mercy. Becomes chief judge then full-time missionary. His faith-as-seed sermon (Alma 32) and justice-mercy argument (Alma 42) are essential BOM theology.',verse:'"I could remember my pains no more; yea, I was harrowed up by the memory of my sins no more."',verseRef:'Alma 36:19'},es:{name:'Alma el Joven',summary:'Comienza como rebelde que lucha contra la iglesia. Aparece un ángel; tres días inconsciente. "Atormentado con tormento eterno" antes de experimentar la misericordia. Su sermón sobre la fe como semilla (Alma 32) y el argumento justicia-misericordia (Alma 42) son teología esencial.',verse:'"Ya no podía recordar mis dolores... ya no me atormentaba el recuerdo de mis pecados."',verseRef:'Alma 36:19'}, radius:18, connections:['alma','atonement','faith','justice','testimony','alma_elder','pride_cycle'] },
+  { id:'captain_moroni', type:'character', en:{name:'Captain Moroni',summary:'Nephite general (~74–56 BC). "If all men had been like unto Moroni, the very powers of hell would have been shaken forever." Raises the Title of Liberty. Fights only in defense; repeatedly offers enemies peace. Both inspiring and capable of extreme severity.',verse:'"In memory of our God, our religion, and freedom, and our peace, our wives, and our children."',verseRef:'Alma 46:12'},es:{name:'Capitán Moroni',summary:'General nefita (~74–56 a.C.). "Si todos los hombres hubiesen sido como Moroni, los propios poderes del infierno habrían sido sacudidos para siempre." Enarbola el Título de Libertad. Solo lucha en defensa.',verse:'"En memoria de nuestro Dios, nuestra religión, y libertad, y nuestra paz, nuestras esposas e hijos."',verseRef:'Alma 46:12'}, radius:15, connections:['alma','covenant','testimony','secret_combinations','servant_leadership'] },
+  { id:'helaman_char', type:'character', en:{name:'Helaman',summary:'Commands the stripling warriors — 2,000 young Lamanite men whose mothers taught them: "if they did not doubt, God would deliver them." All 2,000 survive every battle though all are wounded. None die. His letter to Captain Moroni (Alma 56–58) is one of the most emotionally moving passages in the BOM.',verse:'"And now I say unto you, my beloved brother Moroni, that never had I seen so great courage, nay, not amongst all the Nephites."',verseRef:'Alma 56:45'},es:{name:'Helamán',summary:'Comandó a los jóvenes guerreros — 2,000 jóvenes lamanitas cuyas madres les enseñaron: "si no dudaban, Dios los libraría." Los 2,000 sobreviven cada batalla aunque todos son heridos. Ninguno muere.',verse:'"Y ahora os digo, querido hermano Moroni, que nunca había visto tan gran valor, ni entre todos los nefitas."',verseRef:'Alma 56:45'}, radius:14, connections:['alma','helaman','covenant','faith','testimony'] },
+  { id:'samuel', type:'character', en:{name:'Samuel the Lamanite',summary:'A Lamanite prophet who stands on the wall of Zarahemla (~6 BC) and prophesies specific signs of Christ\'s birth and death. Arrows and stones cannot hit him. His outsider status is the BOM\'s sharpest reversal: the expected "wicked" Lamanite is the prophet.',verse:'"And behold, he said unto them: Behold, I give unto you a sign; for five years more cometh, and behold, then cometh the Son of God."',verseRef:'Helaman 14:2'},es:{name:'Samuel el Lamanita',summary:'Un profeta lamanita que se para sobre la muralla de Zarahemla (~6 a.C.) y profetiza señales específicas del nacimiento y la muerte de Cristo. Las flechas y piedras no pueden alcanzarle. La inversión más marcada del libro.',verse:'"Y he aquí, les dijo: He aquí, os doy una señal; porque dentro de cinco años más vendrá el Hijo de Dios."',verseRef:'Helamán 14:2'}, radius:15, connections:['helaman','covenant','testimony','atonement','gathering'] },
+  { id:'mormon_char', type:'character', en:{name:'Mormon',summary:'The BOM\'s primary compiler. A military genius pressed into command at age 15. Abridges 1,000 years of records with editorial commentary throughout. Watches his people refuse to repent knowing the end. His grief in Mormon 6 is palpable. His epistles to Moroni (Moroni 7–9) on charity are among the most moving passages in scripture.',verse:'"O ye fair ones, how could ye have departed from the ways of the Lord!"',verseRef:'Mormon 6:17'},es:{name:'Mormón',summary:'El principal compilador del Libro de Mormón. Genio militar llamado al mando a los 15 años. Abrevia 1,000 años de registros. Observa cómo su pueblo se niega a arrepentirse sabiendo el desenlace. Su lamento en Mormón 6 es palpable.',verse:'"¡Oh vosotros los hermosos! ¿Cómo habéis podido apartaros de los caminos del Señor!"',verseRef:'Mormón 6:17'}, radius:16, connections:['moroni_book','charity','atonement','pride_cycle','testimony','moroni_char','covenant'] },
+  { id:'moroni_char', type:'character', en:{name:'Moroni',summary:'Mormon\'s son, the last Nephite. Survives Cumorah, wanders alone for decades. Adds his own writings (Moroni 1–10), abridges Ether, buries the plates (~421 AD). His personal dialogue with Christ in Ether 12 about his weakness as a writer is one of the most intimate passages in the BOM. The final voice.',verse:'"And I, Moroni, will not deny the Christ; wherefore, I wander whithersoever I can for the safety of mine own life."',verseRef:'Moroni 1:3'},es:{name:'Moroni',summary:'Hijo de Mormón, el último nefita. Sobrevive a Cumorah, vaga solo durante décadas. Añade sus propios escritos (Moroni 1–10), abrevia Éter y entierra las planchas (~421 d.C.). Su diálogo personal con Cristo en Éter 12 sobre su debilidad es uno de los pasajes más íntimos del libro.',verse:'"Y yo, Moroni, no negaré a Cristo; por lo tanto, vago adondequiera que puedo para preservar mi propia vida."',verseRef:'Moroni 1:3'}, radius:16, connections:['moroni_book','ether','charity','moronis_promise','weakness','faith','atonement','testimony','mormon_char'] },
+  { id:'brother_jared', type:'character', en:{name:'Brother of Jared',summary:'The Jaredite leader whose faith Moroni treats as the apex of human faith. He asks God to touch sixteen stones to make them glow. Because of his extraordinary faith, God cannot hide himself — the veil is removed and he sees Christ\'s spirit body before the Incarnation (Ether 3).',verse:'"Because of thy faith thou hast seen that I shall take upon me flesh and blood."',verseRef:'Ether 3:9'},es:{name:'El Hermano de Jared',summary:'El líder jaredita cuya fe Moroni trata como el apogeo de la fe humana. Pide a Dios que toque dieciséis piedras para que brillen. Por su fe extraordinaria, el velo es levantado y ve el cuerpo espiritual de Cristo antes de la Encarnación (Éter 3).',verse:'"A causa de tu fe has visto que vestiré de carne y sangre."',verseRef:'Éter 3:9'}, radius:15, connections:['ether','faith','weakness','atonement','testimony'] },
+  { id:'anti_nephi_lehies', type:'character', en:{name:'Anti-Nephi-Lehies',summary:'Lamanite converts who bury their weapons of war and refuse to fight even when attacked. 1,000 are killed without resistance, going peacefully to death. They consider fighting a worse evil than death because of their prior bloodshed. Their sons become the stripling warriors.',verse:'"And this they did, it being in their view a testimony to God... that they never would use weapons again."',verseRef:'Alma 24:18'},es:{name:'Anti-Nefi-Lehitas',summary:'Conversos lamanitas que entierran sus armas y se niegan a luchar aunque son atacados. 1,000 son muertos sin resistencia. Sus hijos se convierten en los jóvenes guerreros.',verse:'"Y esto lo hicieron, siendo a su parecer un testimonio a Dios... de que nunca más usarían armas."',verseRef:'Alma 24:18'}, radius:14, connections:['alma','sacrifice','covenant','faith','helaman_char'] },
+
+  // THEMES
+  { id:'pride_cycle', type:'theme', en:{name:'The Pride Cycle',summary:'Righteousness → prosperity → pride → wickedness → destruction → humility → righteousness. Mormon explicitly identifies this as the dominant pattern of Nephite history and the reason for their destruction. The Gadianton robbers are its institutional expression.',verse:'"And thus we can behold how false, and also the unsteadiness of the hearts of the children of men."',verseRef:'Helaman 12:1'},es:{name:'El Ciclo del Orgullo',summary:'Rectitud → prosperidad → orgullo → maldad → destrucción → humildad → rectitud. Mormón lo identifica explícitamente como el patrón dominante de la historia nefita y la razón de su destrucción.',verse:'"Y así podemos ver cuán falsa, y también cuán inconstante es la condición del corazón de los hijos de los hombres."',verseRef:'Helamán 12:1'}, radius:20, connections:['fall','agency','natural_man','secret_combinations','alma','helaman','ether','mormon_char','gathering'] },
+  { id:'testimony', type:'theme', en:{name:'Testimony and Witness',summary:'The BOM is structured as nested testimonies — each prophet witnessing to what they know is true. Every major prophet introduces himself as a witness. Moroni\'s Promise is the culmination: the entire record presented as evidence for an epistemological test.',verse:'"And we talk of Christ, we rejoice in Christ... that our children may know to what source they may look."',verseRef:'2 Nephi 25:26'},es:{name:'Testimonio y Testigo',summary:'El Libro de Mormón está estructurado como testimonios anidados — cada profeta testificando de lo que sabe que es verdad. La Promesa de Moroni es la culminación: el registro presentado como evidencia para una prueba epistemológica.',verse:'"Y hablamos de Cristo, nos regocijamos en Cristo... para que nuestros hijos sepan a qué fuente pueden acudir."',verseRef:'2 Nefi 25:26'}, radius:18, connections:['moronis_promise','covenant','faith','charity','moroni_char','mormon_char','nephi_char','king_benjamin','abinadi'] },
+  { id:'gathering', type:'theme', en:{name:'Gathering of Israel',summary:'The BOM reads itself within the framework of Israel\'s covenant: scattering accomplished; Gentiles receiving the gospel (BOM publication); Israel gathered back (future). 3 Nephi 15\'s "other sheep" frames Christ\'s appearance as part of this universal covenant.',verse:'"And he remembereth the covenant which he made with Abraham... and all the house of Israel."',verseRef:'1 Nephi 19:15'},es:{name:'La Reunión de Israel',summary:'El Libro de Mormón se lee dentro del marco del convenio de Israel: Israel dispersado (consumado); los gentiles recibiendo el evangelio (publicación del libro); Israel reunido (futuro).',verse:'"Y él recuerda el convenio que hizo con Abraham... y con toda la casa de Israel."',verseRef:'1 Nefi 19:15'}, radius:18, connections:['covenant','3nephi','helaman','1nephi','2nephi','samuel','pride_cycle','nephi_char'] },
+  { id:'secret_combinations', type:'theme', en:{name:'Secret Combinations',summary:'Clandestine networks of power and murder — the existential threat to any civilization. Moroni warns future readers they are already among them. The Gadiantons begin as robbers, infiltrate the judiciary, control government, and nearly collapse civilization. Same pattern destroyed the Jaredites.',verse:'"For the Lord worketh not in secret combinations, neither doth he will that man should shed blood."',verseRef:'Ether 8:19'},es:{name:'Combinaciones Secretas',summary:'Redes clandestinas de poder y asesinato — la amenaza existencial para cualquier civilización. Moroni advierte a los lectores futuros que ya están entre ellos. Los gadiantones comienzan como ladrones, se infiltran en el poder judicial y casi colapsan la civilización.',verse:'"Porque el Señor no obra en combinaciones secretas, ni quiere que el hombre derrame sangre."',verseRef:'Éter 8:19'}, radius:18, connections:['pride_cycle','alma','helaman','ether','captain_moroni','gathering'] },
+  { id:'tree_of_life', type:'theme', en:{name:'Tree of Life',summary:'Lehi\'s foundational vision: a tree with white fruit (the love of God / the Atonement), an iron rod leading to it (the word of God), mists of darkness (temptation), and the great and spacious building (worldly pride). This vision maps the entire BOM narrative.',verse:'"And I beheld a tree, whose fruit was desirable to make one happy... the most sweet, above all that I ever before tasted."',verseRef:'1 Nephi 8:10–11'},es:{name:'El Árbol de la Vida',summary:'La visión fundacional de Lehi: un árbol de fruto blanco (el amor de Dios / la Expiación), una barra de hierro que lleva a él (la palabra de Dios), nieblas de tinieblas (tentación) y el gran edificio espacioso (orgullo mundano).',verse:'"Y vi un árbol cuyo fruto era deseable para hacer a uno feliz... el más dulce, más que todo lo que había probado antes."',verseRef:'1 Nefi 8:10–11'}, radius:16, connections:['1nephi','atonement','covenant','faith','lehi_char','nephi_char'] },
+  { id:'servant_leadership', type:'theme', en:{name:'Servant Leadership',summary:'"When ye are in the service of your fellow beings ye are only in the service of your God." King Benjamin defines leadership as service. Ammon serves a Lamanite king as a servant before teaching. Christ washes feet, serves the sacrament, blesses children one by one.',verse:'"When ye are in the service of your fellow beings ye are only in the service of your God."',verseRef:'Mosiah 2:17'},es:{name:'El Liderazgo de Servicio',summary:'"Cuando estáis al servicio de vuestros semejantes, estáis únicamente al servicio de vuestro Dios." El rey Benjamín define el liderazgo como servicio. Amón sirve a un rey lamanita antes de enseñar.',verse:'"Cuando estáis al servicio de vuestros semejantes, estáis únicamente al servicio de vuestro Dios."',verseRef:'Mosíah 2:17'}, radius:16, connections:['mosiah','3nephi','king_benjamin','captain_moroni','sacrifice','covenant'] }
+];
+
+const edges = [];
+nodes.forEach(n => {
+  (n.connections||[]).forEach(c => {
+    if (!edges.find(e => (e.a===n.id&&e.b===c)||(e.a===c&&e.b===n.id))) {
+      if (nodes.find(x=>x.id===c)) edges.push({a:n.id,b:c});
+    }
+  });
+});
+
+// ── PHYSICS ──
+const W = () => window.innerWidth, H = () => window.innerHeight;
+let transform = {x:0,y:0,scale:1};
+let dragging = false, dragStart = {x:0,y:0}, transformStart = {x:0,y:0};
+let animating = true;
+let activeFilter = 'all';
+let selectedNode = null;
+let chatHistory = [];
+
+// Initialize positions
+const cx = W()/2, cy = H()/2;
+nodes.forEach((n,i) => {
+  const angle = (i / nodes.length) * Math.PI * 2;
+  const dist = n.type === 'core' ? 0 : n.type === 'doctrine' ? 200 : n.type === 'book' ? 350 : n.type === 'character' ? 480 : 560;
+  n.x = cx + Math.cos(angle) * dist + (Math.random()-0.5)*60;
+  n.y = cy + Math.sin(angle) * dist + (Math.random()-0.5)*60;
+  n.vx = 0; n.vy = 0;
+  n.fx = null; n.fy = null;
+});
+
+// Force simulation
+function simulate() {
+  const alpha = 0.08;
+  nodes.forEach(n => { n.vx *= 0.85; n.vy *= 0.85; });
+
+  // Repulsion
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.sqrt(dx*dx+dy*dy) || 1;
+      const minDist = (a.radius + b.radius) * 3.5;
+      if (dist < minDist) {
+        const force = (minDist - dist) / dist * alpha * 2;
+        a.vx -= dx * force; a.vy -= dy * force;
+        b.vx += dx * force; b.vy += dy * force;
+      }
+    }
+  }
+
+  // Attraction along edges
+  edges.forEach(e => {
+    const a = nodes.find(n=>n.id===e.a), b = nodes.find(n=>n.id===e.b);
+    if (!a||!b) return;
+    let dx = b.x-a.x, dy = b.y-a.y;
+    const dist = Math.sqrt(dx*dx+dy*dy)||1;
+    const target = (a.radius+b.radius)*4;
+    const force = (dist - target) / dist * alpha * 0.4;
+    a.vx += dx*force; a.vy += dy*force;
+    b.vx -= dx*force; b.vy -= dy*force;
+  });
+
+  // Center gravity
+  nodes.forEach(n => {
+    if (n.fx !== null) { n.x = n.fx; n.y = n.fy; return; }
+    n.vx += (cx - n.x) * alpha * 0.01;
+    n.vy += (cy - n.y) * alpha * 0.01;
+    n.x += n.vx; n.y += n.vy;
+  });
+}
+
+// ── RENDER ──
+const canvas = document.getElementById('canvas');
+const ctx2d = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = W(); canvas.height = H();
+}
+
+function isVisible(n) {
+  return activeFilter === 'all' || n.type === activeFilter || n.type === 'core';
+}
+
+function draw() {
+  ctx2d.clearRect(0,0,W(),H());
+  ctx2d.save();
+  ctx2d.translate(transform.x, transform.y);
+  ctx2d.scale(transform.scale, transform.scale);
+
+  // Draw edges
+  edges.forEach(e => {
+    const a = nodes.find(n=>n.id===e.a), b = nodes.find(n=>n.id===e.b);
+    if (!a||!b) return;
+    if (!isVisible(a)||!isVisible(b)) return;
+    const isHighlighted = selectedNode && (selectedNode.id===a.id||selectedNode.id===b.id||(selectedNode.connections||[]).includes(a.id)||(selectedNode.connections||[]).includes(b.id));
+    ctx2d.beginPath();
+    ctx2d.moveTo(a.x, a.y);
+    ctx2d.lineTo(b.x, b.y);
+    if (isHighlighted) {
+      ctx2d.strokeStyle = 'rgba(139,92,42,0.5)';
+      ctx2d.lineWidth = 1.8 / transform.scale;
+    } else {
+      ctx2d.strokeStyle = 'rgba(160,144,112,0.18)';
+      ctx2d.lineWidth = 1 / transform.scale;
+    }
+    ctx2d.stroke();
+  });
+
+  // Draw nodes
+  nodes.forEach(n => {
+    if (!isVisible(n)) return;
+    const isSelected = selectedNode && selectedNode.id === n.id;
+    const isConnected = selectedNode && (selectedNode.connections||[]).includes(n.id);
+    const dim = selectedNode && !isSelected && !isConnected && n.type !== 'core';
+
+    ctx2d.save();
+    ctx2d.globalAlpha = dim ? 0.25 : 1;
+
+    // Shadow
+    ctx2d.shadowColor = 'rgba(40,32,26,0.2)';
+    ctx2d.shadowBlur = isSelected ? 16 : 6;
+    ctx2d.shadowOffsetY = 2;
+
+    // Circle
+    ctx2d.beginPath();
+    ctx2d.arc(n.x, n.y, n.radius, 0, Math.PI*2);
+    if (isSelected) {
+      ctx2d.fillStyle = lightColors[n.type];
+      ctx2d.strokeStyle = colors[n.type];
+      ctx2d.lineWidth = 3 / transform.scale;
+    } else if (isConnected) {
+      ctx2d.fillStyle = lightColors[n.type];
+      ctx2d.strokeStyle = colors[n.type];
+      ctx2d.lineWidth = 2 / transform.scale;
+    } else {
+      ctx2d.fillStyle = colors[n.type] + (n.type==='core'?'':'cc');
+      ctx2d.strokeStyle = colors[n.type];
+      ctx2d.lineWidth = 1.5 / transform.scale;
+    }
+    ctx2d.fill();
+    ctx2d.stroke();
+    ctx2d.shadowBlur = 0;
+
+    // Label
+    const name = n[lang].name;
+    const maxFontSize = n.radius > 20 ? 11 : n.radius > 16 ? 10 : 9;
+    ctx2d.font = `${isSelected ? 600 : 400} ${maxFontSize}px Cinzel, serif`;
+    ctx2d.textAlign = 'center';
+    ctx2d.textBaseline = 'middle';
+    ctx2d.fillStyle = isSelected || isConnected ? '#1a1208' : n.type === 'core' ? '#1a1208' : '#faf6ee';
+
+    // Word wrap
+    const words = name.split(' ');
+    const lineH = maxFontSize * 1.3;
+    if (words.length <= 2 || n.radius >= 22) {
+      const lines = [];
+      let line = '';
+      words.forEach(w => {
+        const test = line ? line + ' ' + w : w;
+        if (ctx2d.measureText(test).width > n.radius * 1.6 && line) {
+          lines.push(line); line = w;
+        } else line = test;
+      });
+      lines.push(line);
+      const startY = n.y - (lines.length-1)*lineH/2;
+      lines.forEach((l,i) => ctx2d.fillText(l, n.x, startY + i*lineH));
+    } else {
+      ctx2d.fillText(name.substring(0,12)+(name.length>12?'…':''), n.x, n.y);
+    }
+    ctx2d.restore();
+  });
+
+  ctx2d.restore();
+}
+
+function loop() {
+  if (animating) simulate();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ── INTERACTION ──
+function getNodeAt(px, py) {
+  const wx = (px - transform.x) / transform.scale;
+  const wy = (py - transform.y) / transform.scale;
+  let closest = null, closestDist = Infinity;
+  nodes.forEach(n => {
+    if (!isVisible(n)) return;
+    const dx = wx-n.x, dy = wy-n.y;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    if (dist < n.radius + 4 && dist < closestDist) {
+      closestDist = dist; closest = n;
+    }
+  });
+  return closest;
+}
+
+canvas.addEventListener('mousedown', e => {
+  const n = getNodeAt(e.clientX, e.clientY);
+  if (n) {
+    selectedNode = n;
+    openPanel(n);
+    n.fx = n.x; n.fy = n.y;
+  } else {
+    dragging = true;
+    dragStart = {x:e.clientX,y:e.clientY};
+    transformStart = {x:transform.x,y:transform.y};
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (dragging) {
+    transform.x = transformStart.x + (e.clientX - dragStart.x);
+    transform.y = transformStart.y + (e.clientY - dragStart.y);
+    return;
+  }
+  const n = getNodeAt(e.clientX, e.clientY);
+  const tip = document.getElementById('tooltip');
+  if (n) {
+    canvas.style.cursor = 'pointer';
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX+12)+'px';
+    tip.style.top = (e.clientY-8)+'px';
+    tip.textContent = n[lang].name;
+  } else {
+    canvas.style.cursor = dragging ? 'grabbing' : 'grab';
+    tip.style.display = 'none';
+  }
+});
+
+canvas.addEventListener('mouseup', () => { dragging = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  const mx = e.clientX, my = e.clientY;
+  transform.x = mx - (mx - transform.x) * factor;
+  transform.y = my - (my - transform.y) * factor;
+  transform.scale = Math.max(0.3, Math.min(3, transform.scale * factor));
+}, {passive:false});
+
+// Touch
+let lastTouchDist = 0;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    const n = getNodeAt(t.clientX, t.clientY);
+    if (n) { selectedNode = n; openPanel(n); }
+    else { dragging = true; dragStart = {x:t.clientX,y:t.clientY}; transformStart = {x:transform.x,y:transform.y}; }
+  }
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastTouchDist = Math.sqrt(dx*dx+dy*dy);
+  }
+});
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (e.touches.length === 1 && dragging) {
+    const t = e.touches[0];
+    transform.x = transformStart.x + (t.clientX - dragStart.x);
+    transform.y = transformStart.y + (t.clientY - dragStart.y);
+  }
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    const factor = dist / lastTouchDist;
+    transform.scale = Math.max(0.3, Math.min(3, transform.scale * factor));
+    lastTouchDist = dist;
+  }
+},{passive:false});
+canvas.addEventListener('touchend', () => { dragging = false; });
+
+function zoomIn() { transform.scale = Math.min(3, transform.scale*1.2); }
+function zoomOut() { transform.scale = Math.max(0.3, transform.scale/1.2); }
+function resetView() { transform = {x:0,y:0,scale:1}; selectedNode = null; closePanel(); }
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.f-'+f).classList.add('active');
+}
+
+// ── SIDE PANEL ──
+function openPanel(n) {
+  const data = n[lang];
+  document.getElementById('sp-dot').style.background = colors[n.type];
+  document.getElementById('sp-type').textContent = t(
+    {core:'Central Doctrine',book:'Book',doctrine:'Doctrine',character:'Character',theme:'Theme'}[n.type],
+    {core:'Doctrina Central',book:'Libro',doctrine:'Doctrina',character:'Personaje',theme:'Tema'}[n.type]
+  );
+  document.getElementById('sp-title').textContent = data.name;
+
+  const conns = (n.connections||[]).map(id => nodes.find(x=>x.id===id)).filter(Boolean);
+
+  document.getElementById('sp-body').innerHTML = `
+    <div class="sp-section">
+      <div class="sp-section-title">${t('Overview','Panorama')}</div>
+      <div class="sp-summary">${data.summary}</div>
+    </div>
+    ${data.verse ? `<div class="sp-verse">${data.verse}<span class="sp-verse-ref">${data.verseRef||''}</span></div>` : ''}
+    <div class="sp-section">
+      <div class="sp-section-title">${t('Connections','Conexiones')} (${conns.length})</div>
+      <div class="conn-list">
+        ${conns.map(c=>`
+          <div class="conn-item" onclick="jumpTo('${c.id}')">
+            <div class="conn-dot" style="background:${colors[c.type]}"></div>
+            <span class="conn-label">${c[lang].name}</span>
+            <span class="conn-type">${t(
+              {core:'Core',book:'Book',doctrine:'Doctrine',character:'Character',theme:'Theme'}[c.type],
+              {core:'Central',book:'Libro',doctrine:'Doctrina',character:'Personaje',theme:'Tema'}[c.type]
+            )}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('side-panel').classList.add('open');
+  document.getElementById('chat-messages').innerHTML = `<div class="chat-msg system">${t(`Ask anything about "${data.name}"`,`Pregunta lo que quieras sobre "${data.name}"`)}</div>`;
+  chatHistory = [];
+}
+
+function closePanel() {
+  document.getElementById('side-panel').classList.remove('open');
+  selectedNode = null;
+  nodes.forEach(n => { n.fx = null; n.fy = null; });
+}
+
+function jumpTo(id) {
+  const n = nodes.find(x=>x.id===id);
+  if (!n) return;
+  selectedNode = n;
+  openPanel(n);
+  // Animate camera to node
+  const targetX = W()/2 - n.x * transform.scale;
+  const targetY = H()/2 - n.y * transform.scale;
+  transform.x += (targetX - transform.x) * 0.5;
+  transform.y += (targetY - transform.y) * 0.5;
+}
+
+// ── AI CHAT ──
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg || !selectedNode) return;
+  input.value = '';
+  addChatMsg('user', msg);
+  chatHistory.push({role:'user',content:msg});
+  const btn = document.getElementById('chat-send');
+  btn.disabled = true;
+  const loading = addChatMsg('loading', t('Consulting...','Consultando...'));
+
+  const nodeData = selectedNode[lang];
+  const system = lang === 'en'
+    ? `You are a concise theological expert on the Book of Mormon. The user is viewing a knowledge graph and has selected the node "${nodeData.name}" (type: ${selectedNode.type}). Its connections are: ${(selectedNode.connections||[]).map(id=>{const n=nodes.find(x=>x.id===id);return n?n.en.name:id;}).join(', ')}. Answer questions about this concept, its connections to other BOM concepts, its doctrinal significance, key scriptures, and related characters or themes. Be insightful but concise (2-4 sentences unless more is needed). Focus on the Book of Mormon text and doctrine.`
+    : `Eres un experto teológico conciso sobre el Libro de Mormón. El usuario está viendo un grafo del conocimiento y ha seleccionado el nodo "${nodeData.name}" (tipo: ${selectedNode.type}). Sus conexiones son: ${(selectedNode.connections||[]).map(id=>{const n=nodes.find(x=>x.id===id);return n?n.es.name:id;}).join(', ')}. Responde preguntas sobre este concepto, sus conexiones con otros conceptos del Libro de Mormón, su importancia doctrinal, escrituras clave y personajes o temas relacionados. Sé perspicaz pero conciso (2-4 oraciones salvo que se necesite más). Enfócate en el texto y la doctrina del Libro de Mormón. Responde siempre en español.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,system,messages:chatHistory})
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || t('No response.','Sin respuesta.');
+    loading.remove();
+    addChatMsg('ai', text);
+    chatHistory.push({role:'assistant',content:text});
+  } catch(e) {
+    loading.remove();
+    addChatMsg('ai', t('Error. Please try again.','Error. Inténtalo de nuevo.'));
+  }
+  btn.disabled = false;
+}
+
+function addChatMsg(type, text) {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg '+type;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+document.getElementById('chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendChat();
+});
+
+// ── INIT ──
+window.addEventListener('resize', resize);
+resize();
+loop();
+</script>
+</body>
+</html>
